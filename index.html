@@ -1,0 +1,233 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Success International School</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14342b;--paper:#f7faf8;--line:#c5d6ce;--gold:#e0a100}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 'IBM Plex Sans',system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+header{background:var(--ink);color:#fff;padding:12px 16px;border-bottom:5px solid var(--gold);display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between}
+h1{margin:0;font:700 22px Georgia,serif}nav{display:flex;flex-wrap:wrap;gap:4px;padding:8px 16px}main{padding:0 16px 40px}
+button,input,select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink)}
+button{cursor:pointer}button.on{background:var(--ink);color:#fff}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;margin:10px 0;background:#fff}td,th{border:1px solid var(--line);padding:6px 8px;text-align:left}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.stats div{background:#fff;border-left:4px solid var(--gold);padding:12px}.stats b{display:block;font-size:28px}
+dialog{border:1px solid var(--line);border-radius:6px;width:min(640px,94vw)}dialog label{display:block;margin:8px 0}dialog label>*{width:100%}
+img.photo{width:110px;height:130px;object-fit:cover;float:right}
+body.out{background:linear-gradient(135deg,#eaeaf6,#f3f4f6,#e8f0ef);min-height:100vh}body.out header,body.out nav{display:none}
+.card{max-width:575px;margin:26px auto;background:#fff;color:#1c2033;border:1px solid #e5e7eb;border-radius:26px;padding:52px 46px;box-shadow:0 8px 30px #0000000f;text-align:center}
+.logo{width:60px;height:60px;margin:auto;border-radius:16px;background:#4f46e5;color:#fff;font:700 27px/60px 'IBM Plex Sans',sans-serif;box-shadow:0 8px 18px #4f46e540}
+.card h2{margin:18px 0 4px}.card p{color:#646b7d;margin:0 0 26px}.card label{display:block;text-align:left;text-transform:uppercase;letter-spacing:.06em;font-size:14px;color:#646b7d;margin-bottom:18px}
+.card input{display:block;width:100%;height:60px;margin-top:8px;border:2px solid #e3e5ea;border-radius:13px;background:#fafbfc}
+.card form button{width:100%;height:52px;border:0;border-radius:13px;background:#4f46e5;color:#fff;font-weight:700}
+.card .err{color:#d64545;background:#fdecea;border:1px solid #f8cfc9;border-radius:12px;padding:14px 16px;text-align:left;margin-bottom:22px}
+@media(max-width:600px){.card{margin:12px;padding:32px 22px}}
+@media print{.find{display:none}body>:not(dialog),dialog button{display:none}dialog{position:static;border:0;width:100%}}
+</style></head><body>
+<header><h1>Success International School</h1><div id="top"></div></header><nav></nav><main></main><dialog></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// Put your project values here (Supabase > Project Settings > API). Never use the service_role key.
+const URL_='https://xbxcumthzuirifhjtowj.supabase.co', KEY='sb_publishable_proO5iAnL-8XmO6CxBvj6A_jqs2hrng';
+const db=supabase.createClient(URL_,KEY,{auth:{storage:sessionStorage}});
+const $=s=>document.querySelector(s), main=$('main'), dlg=$('dialog');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const q=async p=>{const{data,error}=await p;if(error){if(/JWT/i.test(error.message))login(EXPIRED);else alert(error.message);throw error}return data};
+const today=()=>new Date().toLocaleDateString('en-CA');
+const Y=new Date().getFullYear()-(new Date().getMonth()<3);
+let ses=Y+'-'+String(Y+1).slice(2), me, sid, tab, timer, day=today();
+
+const table=(head,rows,find=true)=>(find&&rows.length>1?'<input class="find" placeholder="Search this list">':'')+`<div class="scroll"><table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c??''}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${head.length}">Nothing here yet.</td></tr>`}</table></div>`;
+let acts=[];const btn=(t,f)=>`<button type="button" data-a="${acts.push(f)-1}">${t}</button>`;
+document.onclick=e=>{const a=e.target.dataset.a;if(a!==undefined)acts[a]()};
+const show=h=>{dlg.innerHTML=h+'<p>'+btn('Close',()=>dlg.close())+'</p>';if(!dlg.open)dlg.showModal()};
+// field: [name,label,type or options,value]
+function form(title,fields,save){
+ show(`<h3>${title}</h3><form>${fields.map(([n,l,t='text',v=''])=>`<label>${l}${Array.isArray(t)?`<select name="${n}">${t.map(o=>`<option ${o==v?'selected':''}>${esc(o)}</option>`).join('')}</select>`:`<input name="${n}" type="${t}" value="${esc(v)}" ${/name|amount|session/.test(n)?'required':''}>`}</label>`).join('')}<button>Save</button></form>`);
+ dlg.querySelector('form').onsubmit=async e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));for(const k in o)if(o[k]==='')o[k]=null;await save(o);dlg.close();go(tab)};
+}
+
+const EXPIRED='Your session expired — please log in again.';
+let S={school:'Success International School'}, last=Date.now();
+onclick=onkeydown=()=>last=Date.now();
+function login(msg=''){
+ clearInterval(timer);dlg.close();document.body.className='out';
+ main.innerHTML=`<div class="card"><div class="logo">${esc(S.school[0])}</div><h2>${esc(S.school)}</h2><p>Student records, attendance, teachers &amp; fees</p><div class="err" ${msg?'':'hidden'}>${esc(msg)}</div><form><label>Email<input id="em" type="email" required></label><label>Password<input id="pw" type="password" required></label><button>Log in</button></form></div>`;
+ main.querySelector('form').onsubmit=async e=>{e.preventDefault();const{error}=await db.auth.signInWithPassword({email:$('#em').value,password:$('#pw').value});if(error)return login(error.message);last=Date.now();await q(db.from('logins').insert({device:navigator.userAgent}));start()};
+}
+async function start(){
+ const{data:{session}}=await db.auth.getSession();if(!session)return login();
+ document.body.className='';
+ sid=JSON.parse(atob(session.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).session_id;
+ let entered=false;
+ const check=async()=>{
+  if(Date.now()-last>18e5||!(await db.auth.getSession()).data.session){await db.auth.signOut({scope:'local'});return login(EXPIRED)}
+  const{data:l,error}=await db.from('logins').select('status').eq('session_id',sid).maybeSingle();
+  if(error)return;
+  if(!l||l.status==='revoked'){await db.auth.signOut({scope:'local'});return login('This login was rejected or ended by the admin.')}
+  if(l.status==='pending'){main.innerHTML='<p>Waiting for the admin to approve your login…</p>';return}
+  if(!entered){entered=true;me=await q(db.from('profiles').select().eq('id',session.user.id).single());if(me.left_on){await db.auth.signOut();return login('This account has been removed.')}go('Dashboard')}
+ };
+ clearInterval(timer);timer=setInterval(check,8000);check();
+}
+const can=p=>me.role==='admin'||me.perms.includes(p)||(p==='att'&&(me.perms.includes('students')||me.perms.includes('teachers')));
+const tabs={Dashboard:['any',dash],Attendance:['att',attendance],Students:['students',students],Classes:['att',classPage],Teachers:['teachers',teachers],'Fees':['fees',fees],Staff:['admin',staff],Devices:['admin',devices],'Recycle bin':['admin',bin],Settings:['admin',settings],'Login requests':['admin',requests]};
+async function go(t){
+ const same=tab===t;tab=t;acts=[];
+ $('nav').innerHTML=Object.entries(tabs).filter(([,[p]])=>p==='any'||can(p)).map(([n])=>btn(n,()=>go(n)).replace('<button',`<button class="${n===t?'on':''}"`)).join('');
+ $('#top').innerHTML=`${can('students')?'<input id="gs" placeholder="Find any student, press Enter" size="26"> ':''}Session <input id="ses" size="7" value="${ses}"> ${btn('Change password',()=>form('Change password',[['password','New password','password']],o=>q(db.auth.updateUser(o))))} ${btn('Log out',async()=>{await db.auth.signOut();login()})}`;
+ if($('#gs'))$('#gs').onchange=e=>findStudent(e.target.value);
+ $('#ses').onchange=e=>{ses=e.target.value;go(tab)};
+ if(!same)main.innerHTML='Loading…';const typed=same?[...main.querySelectorAll('.find')].map(i=>i.value):[];main.inert=true;try{await tabs[t][1]()}finally{main.inert=false}
+ main.querySelectorAll('.find').forEach((i,n)=>{if(typed[n]){i.value=typed[n];filter(i)}});
+}
+async function dash(){const s=await q(db.rpc('stats',{s:ses}));main.innerHTML='<div class="stats">'+Object.entries(s).filter(x=>x[1]!==null).map(([k,v])=>`<div>${k}<b>${v.toLocaleString('en-IN')}</b></div>`).join('')+'</div>';const t=await q(db.from('attendance_daily').select().eq('day',today()));main.innerHTML+='<h3>Today’s attendance</h3>'+daily(t)}
+
+const G=['gender','Gender',['Male','Female','Other']];
+const fill=(f,o)=>f.map(([n,l,t])=>[n,l,t,o[n]??'']);
+const SF=[['name','Name'],['father','Father'],['mother','Mother'],G,['village','Village/City'],['ps','PS'],['po','PO'],['district','District'],['state','State'],['pin','PIN'],['aadhaar','Aadhaar number'],['dob','Date of birth','date'],['admission_date','Date of admission','date']];
+const roster=()=>q(db.from('enrollments').select('*,students(*)').eq('session',ses).order('class').order('roll')).then(r=>r.filter(e=>!e.students.left_on));
+const lab=c=>(c.name??c.class)+(c.section?' - '+c.section:'');
+const classList=(s=ses)=>q(db.rpc('class_list',{s}));
+const enrolF=l=>[['class','Class - section',l],['roll','Roll number','number']];
+
+async function marker(kind,ids){
+ const a=await q(db.from('attendance').select().eq('kind',kind).eq('day',day));
+ return id=>{const x=a.find(r=>r.person_id===id);return ['Present','Absent'].map((t,i)=>btn(t,async()=>{await q(db.from('attendance').upsert({person_id:id,kind,day,present:!i}));go(tab)}).replace('<button',`<button class="${x&&x.present===!i?'on':''}"`)).join(' ')};
+}
+const dateBox=()=>{const d=$('#day');d.onchange=()=>{day=d.value;go(tab)}};
+async function history(kind,id){
+ const a=await q(db.from('attendance').select().eq('person_id',id).eq('kind',kind).order('day',{ascending:false}));
+ const m={};a.forEach(x=>{const k=x.day.slice(0,7);m[k]??=[0,0];m[k][x.present?0:1]++});
+ const ab=a.filter(x=>!x.present);
+ return `<h4>Attendance</h4><p>Total present: <b>${a.length-ab.length}</b>, total absent: <b>${ab.length}</b></p>${table(['Month','Present','Absent'],Object.entries(m).map(([k,v])=>[k,...v]))}<p>Absent dates: ${ab.map(x=>x.day).join(', ')||'none'}</p>`;
+}
+let cls='';
+const daily=r=>table(['Date','Group','Present','Absent'],r.map(x=>[x.day,x.kind,x.present,x.absent]));
+async function attendance(){
+ const groups=[];
+ let classes=[];
+ if(can('students')){const r=await roster();classes=[...new Set(r.filter(e=>e.class).map(lab))];groups.push(['student','Students',r.filter(e=>!cls||lab(e)===cls).map(e=>[e.student_id,esc(e.students.name),esc(lab(e))+' / '+(e.roll??'')])])}
+ if(can('teachers')){const r=await q(db.from('teachers').select().is('left_on',null).order('name'));groups.push(['teacher','Teachers',r.map(t=>[t.id,esc(t.name),''])])}
+ if(can('admin')){const r=await q(db.from('profiles').select().neq('role','admin').is('left_on',null).order('email'));groups.push(['staff','Staff',r.map(u=>[u.id,esc(u.email),''])])}
+ let html='', summary=[];
+ for(const[kind,title,list]of groups){
+  const marks=await q(db.from('attendance').select().eq('kind',kind).eq('day',day)), mark=await marker(kind);
+  const got=list.map(p=>marks.find(x=>x.person_id===p[0]));
+  const left=list.filter((p,i)=>!got[i]);
+  summary.push([title,list.length,got.filter(x=>x?.present).length,got.filter(x=>x&&!x.present).length,left.length]);
+  html+=`<h3>${title}</h3><p>${btn('Mark remaining present',async()=>{if(!left.length)return;await q(db.from('attendance').upsert(left.map(p=>({person_id:p[0],kind,day,present:true})),{ignoreDuplicates:true}));go(tab)})}</p>`+table(['Name','Class / roll','Attendance'],list.map(p=>[p[1],p[2],mark(p[0])]));
+ }
+ const past=await q(db.from('attendance_daily').select().order('day',{ascending:false}).limit(90));
+ main.innerHTML=`<p>Date <input type="date" id="day" value="${day}" max="${today()}"> Class <select id="cls"><option value="">All</option>${classes.map(c=>`<option ${c===cls?'selected':''}>${esc(c)}</option>`).join('')}</select></p>`+table(['Group','Total','Present','Absent','Not marked'],summary)+html+'<h3>Daily record</h3>'+daily(past);
+ dateBox();$('#cls').onchange=e=>{cls=e.target.value;go(tab)};
+}
+const details=(f,o)=>table(['Detail','Value'],f.map(([n,l])=>[l,esc(o[n])]),false);
+
+async function students(){
+ const r=await roster(), mark=await marker('student');
+ const classes=await classList();
+ main.innerHTML=`<p>${btn('Add student',()=>classes.length?form('Add student to '+ses,[...SF,...enrolF(classes.map(lab)),['file','Photo','file']],async o=>{
+  const file=dlg.querySelector('[name=file]').files[0], k=classes.find(c=>lab(c)===o.class), roll=o.roll;delete o.file;delete o.class;delete o.roll;
+  if(file)o.photo=await upload(file);
+  const s=await q(db.from('students').insert(o).select().single());
+  await q(db.from('enrollments').insert({student_id:s.id,session:ses,class:k.name,section:k.section,roll}))}):alert('Add a class for this session first, in the Classes tab.'))} Attendance date <input type="date" id="day" value="${day}"> ${btn('Download list',()=>csv(r))}</p>`+
+ table(['Class','Roll','Name','Father','Attendance',''],r.map(e=>[esc(lab(e)),e.roll,esc(e.students.name),esc(e.students.father),mark(e.student_id),btn('Profile',()=>profile(e.students))]));
+ dateBox();
+}
+async function profile(s){
+ const url=s.photo?(await db.storage.from('photos').createSignedUrl(s.photo,300)).data?.signedUrl:'';
+ const past=await q(db.from('enrollments').select().eq('student_id',s.id).order('session'));
+ show(`${url?`<img class="photo" src="${url}" alt="Student photo">`:''}<h3>${esc(s.name)}</h3>${details(SF,s)}${await history('student',s.id)}${table(['Session','Class','Roll'],past.map(e=>[esc(e.session),esc(lab(e)),e.roll]),false)}
+ ${btn('Change photo',()=>form('Change photo',[['file','Photo','file']],async()=>{const f=dlg.querySelector('[name=file]').files[0];if(!f)return;const photo=await upload(f);await q(db.from('students').update({photo}).eq('id',s.id));if(s.photo)await db.storage.from('photos').remove([s.photo])}))} ${btn('Edit',()=>form('Edit student',fill(SF,s),o=>q(db.from('students').update(o).eq('id',s.id))))} ${can('admin')?btn('Cancel admission',()=>leave('students',s.id)):''} ${btn('Add to another session',()=>enrolForm(s,false))} ${btn('Change class or roll',()=>enrolForm(s,true))}`);
+}
+
+const TF=[['name','Name'],['father','Father'],['mother','Mother'],G,['address','Address'],['joining_date','Date of joining','date']];
+async function teachers(){
+ const r=await q(db.from('teachers').select().is('left_on',null).order('name')), l=await q(db.from('teacher_ledger').select()), mark=await marker('teacher');
+ const due=id=>l.filter(x=>x.teacher_id===id).reduce((n,x)=>n+(x.kind==='due'?1:-1)*x.amount,0);
+ main.innerHTML=`<p>${btn('Add teacher',()=>form('Add teacher',TF,o=>q(db.from('teachers').insert(o))))} Attendance date <input type="date" id="day" value="${day}"></p>`+
+ table(['Name','Dues to teacher (₹)','Attendance',''],r.map(t=>[esc(t.name),due(t.id),mark(t.id),btn('Profile',async()=>show(`<h3>${esc(t.name)}</h3><p>Class teacher of: ${esc((await classList()).filter(c=>c.teacher_id===t.id).map(lab).join(', ')||'not assigned')}</p>${details(TF,t)}${await history('teacher',t.id)}${table(['Date','Type','₹','Note'],l.filter(x=>x.teacher_id===t.id).map(x=>[x.day,x.kind,x.amount,esc(x.note)]))}${btn('Add due or payment',()=>form('Salary entry',[['kind','Type',['due','paid']],['amount','Amount','number'],['note','Note']],o=>q(db.from('teacher_ledger').insert({...o,teacher_id:t.id}))))} ${btn('Edit',()=>form('Edit teacher',fill(TF,t),o=>q(db.from('teachers').update(o).eq('id',t.id))))} ${can('admin')?btn('Mark as left',()=>leave('teachers',t.id)):''}`))]));
+ dateBox();
+}
+
+async function fees(){
+ const c=await q(db.from('categories').select().order('name')), r=await roster(), d=await q(db.from('dues').select());
+ const names=c.map(x=>x.name);
+ main.innerHTML=`<p>${btn('New category',()=>form('New fee category',[['name','Name'],['type','Type',['monthly','one-time']],['amount','Amount (₹)','number']],o=>q(db.from('categories').insert(o))))} ${btn('Charge a fee',()=>form('Charge fee for '+ses,[['cat','Category',names],['month','Month (monthly fees only)','month'],['class','Class',['All classes',...new Set(r.flatMap(e=>[e.class,lab(e)]))]]],async o=>{
+  const k=c.find(x=>x.name===o.cat);if(!k)return alert('Add a category first.');
+  if(k.type==='monthly'&&!o.month)return alert('Choose a month.');
+  const label=k.name+(k.type==='monthly'?' '+o.month:'');
+  const rows=r.filter(e=>o.class==='All classes'||e.class===o.class||lab(e)===o.class).map(e=>({student_id:e.student_id,session:ses,label,amount:k.amount}));
+  await q(db.from('charges').upsert(rows,{onConflict:'student_id,session,label',ignoreDuplicates:true}))}))}</p>`+
+ table(['Category','Type','₹'],c.map(x=>[esc(x.name),x.type,x.amount]))+
+ table(['Class','Name','Due (₹)',''],r.map(e=>{const due=d.find(x=>x.student_id===e.student_id)?.due??0;return[esc(lab(e)),esc(e.students.name),due,btn('Account',()=>account(e,due))]}));
+}
+async function account(e,due){
+ const ch=await q(db.from('charges').select().eq('student_id',e.student_id).order('id'));
+ const pay=await q(db.from('payments').select().eq('student_id',e.student_id).order('id'));
+ const receipt=p=>show(`<h2>${esc(S.school)}</h2><p>${esc(S.address)} ${esc(S.phone)}</p><h3>Fee receipt no. ${p.id}</h3>${table(['Detail',''],[['Date',p.day],['Student',esc(e.students.name)],['Father',esc(e.students.father)],['Class / session',esc(lab(e))+' / '+ses],['Paid',' ₹'+p.amount+' ('+esc(p.mode)+')'],['Towards',esc(p.note)],['Balance due','₹'+p.balance]],false)}<p>Signature: ______________</p>${btn('Print receipt',()=>print())}`);
+ show(`<h3>${esc(e.students.name)}: ₹${due} due</h3>${table(['Fee','Session','₹',''],ch.map(x=>[esc(x.label),x.session,x.amount,can('admin')?btn('Delete',()=>drop('charges',x.id)):'']))}${table(['Receipt','Date','₹',''],pay.map(p=>[p.id,p.day,p.amount,btn('Open',()=>receipt(p))+(can('admin')?' '+btn('Delete',()=>drop('payments',p.id)):'')]))}${btn('Collect payment',()=>form('Collect payment',[['amount','Amount (₹)','number'],['mode','Mode',['Cash','UPI','Bank']],['note','Towards (fee names)']],async o=>{
+  const p=await q(db.from('payments').insert({...o,student_id:e.student_id,balance:due-o.amount}).select().single());
+  await go('Fees');setTimeout(()=>receipt(p))}))}`);
+}
+
+async function staff(){
+ const r=await q(db.from('profiles').select().neq('role','admin').is('left_on',null));
+ main.innerHTML='<p>Create staff accounts in Supabase under Authentication, then grant access here.</p>'+table(['Email','Students','Teachers','Fees',''],r.map(u=>[esc(u.email),...['students','teachers','fees'].map(p=>btn(u.perms.includes(p)?'Allowed':'Blocked',async()=>{await q(db.from('profiles').update({perms:u.perms.includes(p)?u.perms.filter(x=>x!==p):[...u.perms,p]}).eq('id',u.id));go(tab)})),btn('Attendance',async()=>show(`<h3>${esc(u.email)}</h3>${await history('staff',u.id)}`))+' '+btn('Remove',async()=>{if(!confirm('Remove this staff member?'))return;await q(db.from('profiles').update({left_on:today(),perms:[]}).eq('id',u.id));go(tab)})]));
+}
+const setStatus=(l,status)=>async()=>{await q(db.from('logins').update({status}).eq('session_id',l.session_id));go(tab)};
+const loginList=s=>q(db.from('logins').select().eq('status',s).order('created_at',{ascending:false}));
+const when=l=>new Date(l.created_at).toLocaleString('en-IN');
+async function devices(){const r=await loginList('approved');main.innerHTML=table(['User','Login time','Device',''],r.map(l=>[esc(l.email),when(l),esc(l.device),l.session_id===sid?'This device':btn('Force logout',setStatus(l,'revoked'))]))}
+async function requests(){const r=await loginList('pending');main.innerHTML=`<p>${btn('Refresh',()=>go(tab))}</p>`+table(['User','Asked at','Device',''],r.map(l=>[esc(l.email),when(l),esc(l.device),btn('Approve',setStatus(l,'approved'))+' '+btn('Reject',setStatus(l,'revoked'))]))}
+function leave(t,id){form('Move to recycle bin',[['left_reason','Reason'],['left_on','Date','date',today()]],o=>q(db.from(t).update({...o,left_on:o.left_on||today()}).eq('id',id)))}
+async function drop(t,id){if(!confirm('Delete this entry permanently?'))return;await q(db.from(t).delete().eq('id',id));dlg.close();go(tab)}
+async function bin(){
+ const get=t=>q(db.from(t).select().not('left_on','is',null).order('left_on'));
+ const[s,t,u,d]=await Promise.all([get('students'),get('teachers'),get('profiles'),q(db.from('dues').select())]);
+ const back=(tb,id)=>btn('Restore',async()=>{await q(db.from(tb).update({left_on:null}).eq('id',id));go(tab)});
+ main.innerHTML='<h3>Cancelled admissions</h3>'+table(['Name','Father','Left on','Reason','Due (₹)',''],s.map(x=>{const due=d.find(y=>y.student_id===x.id)?.due??0;return[esc(x.name),esc(x.father),x.left_on,esc(x.left_reason),due,back('students',x.id)+' '+btn('Account',()=>account({student_id:x.id,class:'Left',students:x},due))]}))+
+ '<h3>Teachers who left</h3>'+table(['Name','Left on','Reason',''],t.map(x=>[esc(x.name),x.left_on,esc(x.left_reason),back('teachers',x.id)]))+
+ '<h3>Removed staff</h3>'+table(['Email','Removed on',''],u.map(x=>[esc(x.email),x.left_on,back('profiles',x.id)]));
+}
+function settings(){
+ main.innerHTML=`<p>${btn('Edit school details',()=>form('School details',[['school','School name (required)','text',S.school],['address','Address','text',S.address||''],['phone','Phone','text',S.phone||'']],async o=>{if(!o.school)return alert('Enter the school name.');await q(db.from('settings').update(o).eq('id',1));await boot()}))}</p>`+table(['Detail','Value'],[['School',esc(S.school)],['Address',esc(S.address)],['Phone',esc(S.phone)]]);
+}
+function csv(r){
+ const c=v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+ const rows=[['Class','Section','Roll','Name','Father','Mother','Village'],...r.map(e=>[e.class,e.section,e.roll,e.students.name,e.students.father,e.students.mother,e.students.village])];
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(x=>x.map(c).join(',')).join('\n')],{type:'text/csv'}));a.download='students-'+ses+'.csv';a.click();
+}
+async function upload(file){
+ let img;try{img=await createImageBitmap(file,{imageOrientation:'from-image'})}catch{alert('This photo format cannot be read. Choose a JPG or PNG.');throw 0}
+ const c=document.createElement('canvas');let size=600,blob;
+ do{const k=Math.min(1,size/Math.max(img.width,img.height));c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+  blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.7));size*=.8}while(blob.size>60000&&size>150);
+ const name=crypto.randomUUID()+'.jpg';await q(db.storage.from('photos').upload(name,blob,{contentType:'image/jpeg'}));return name;
+}
+function filter(i){const v=i.value.toLowerCase();i.nextElementSibling.querySelectorAll('tr').forEach((r,n)=>r.hidden=n>0&&!r.textContent.toLowerCase().includes(v))}
+document.addEventListener('input',e=>{if(e.target.className==='find')filter(e.target)});
+async function findStudent(text){
+ const v=text.replace(/[,()%*"\\]/g,' ').trim();if(!v)return;
+ const r=await q(db.from('students').select('*,enrollments(*)').or(['name','father','mother','village','aadhaar','pin'].map(f=>`${f}.ilike.%${v}%`).join(',')).limit(50));
+ show(`<h3>Students matching “${esc(v)}”</h3>`+table(['Name','Father','Village','Class history',''],r.map(s=>[esc(s.name)+(s.left_on?' (left)':''),esc(s.father),esc(s.village),s.enrollments.map(e=>esc(e.session+': '+lab(e))).join('<br>'),btn('Profile',()=>profile(s))])));
+}
+async function enrolForm(s,change){
+ let l=await classList(change?ses:null);
+ if(!l.length)return alert('Add a class first, in the Classes tab.');
+ const name=c=>change?lab(c):c.session+' | '+lab(c);
+ form(change?'Change class in '+ses:'Promote or re-enrol',enrolF(l.map(name)),o=>{const k=l.find(c=>name(c)===o.class),row={class:k.name,section:k.section,roll:o.roll};
+  return q(change?db.from('enrollments').update(row).eq('student_id',s.id).eq('session',ses).select().single():db.from('enrollments').insert({...row,session:k.session,student_id:s.id}))});
+}
+async function classPage(){
+ const l=await classList(), admin=can('admin'), r=can('students')?await roster():null;
+ const t=admin?await q(db.from('teachers').select('id,name').is('left_on',null).order('name')):[];
+ const names=['Not assigned',...t.map((x,i)=>(i+1)+'. '+x.name)], tid=v=>t[names.indexOf(v)-1]?.id??null;
+ const count=c=>r?r.filter(e=>lab(e)===lab(c)).length:'-';
+ const y=parseInt(ses)-1, prev=y+'-'+String(y+1).slice(2);
+ main.innerHTML=(admin?`<p>${btn('Add class',()=>form('Add class to '+ses,[['name','Class name (e.g. 5 or Nursery)'],['section','Section (optional)'],['teacher','Class teacher',names]],o=>q(db.from('classes').insert({session:ses,name:o.name.trim(),section:(o.section||'').trim(),teacher_id:tid(o.teacher)}))))} ${btn('Copy classes from '+prev,async()=>{const old=await classList(prev);if(!old.length)return alert('No classes in '+prev);await q(db.from('classes').upsert(old.map(c=>({session:ses,name:c.name,section:c.section})),{onConflict:'session,name,section',ignoreDuplicates:true}));go(tab)})}</p>`:'')+
+ table(['Class','Section','Class teacher','Students',''],l.map(c=>[esc(c.name),esc(c.section),esc(c.teacher||'Not assigned'),count(c),admin?btn('Assign teacher',()=>form('Class teacher for '+lab(c),[['teacher','Teacher',names]],o=>q(db.from('classes').update({teacher_id:tid(o.teacher)}).eq('id',c.id))))+' '+btn('Delete',async()=>{if(count(c))return alert('Move its students to another class first.');await drop('classes',c.id)}):'']));
+}
+async function boot(){const{data}=await db.from('settings').select().maybeSingle();if(data)S=data;$('h1').textContent=document.title=S.school}
+boot().then(start);
+</script></body></html>
