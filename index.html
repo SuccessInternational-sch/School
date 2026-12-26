@@ -125,7 +125,7 @@ async function dash(){const s=await q(db.rpc('stats',{s:ses}));main.innerHTML='<
 
 const G=['gender','Gender',['Male','Female','Other']];
 const fill=(f,o)=>f.map(([n,l,t])=>[n,l,t,o[n]??'']);
-const SF=[['name','Name'],['father','Father'],['mother','Mother'],['mobile','Parent mobile','tel'],G,['village','Village/City'],['ps','PS'],['po','PO'],['district','District'],['state','State'],['pin','PIN'],['aadhaar','Aadhaar number'],['dob','Date of birth','date'],['admission_date','Date of admission','date']];
+const SF=[['name','Name'],['father','Father'],['mother','Mother'],['mobile','Parent mobile','tel'],['mobile2','Other number (optional)','tel'],G,['village','Village/City'],['ps','PS'],['po','PO'],['district','District'],['state','State'],['pin','PIN'],['aadhaar','Aadhaar number'],['dob','Date of birth','date'],['admission_date','Date of admission','date']];
 const roster=()=>all(()=>db.from('enrollments').select('*,students(*)').eq('session',ses).order('class').order('roll').order('student_id')).then(r=>r.filter(e=>!e.students.left_on));
 const lab=c=>(c.name??c.class)+(c.section?' - '+c.section:'');
 const classList=(s=ses)=>q(db.rpc('class_list',{s}));
@@ -159,7 +159,7 @@ async function attendance(){
   html+=`<h3>${title}</h3><p>${btn('Mark remaining present',async()=>{if(!left.length)return;await q(db.from('attendance').upsert(left.map(p=>({person_id:p[0],kind,day,present:true})),{ignoreDuplicates:true}));go(tab)})}</p>`+table(['Name','Class / roll','Attendance'],list.map(p=>[p[1],p[2],mark(p[0])]));
  }
  if(can('students')){const m=await all(()=>db.from('attendance').select().eq('kind','student').eq('day',day).eq('present',false).order('person_id'));const ab=(await roster()).filter(e=>(!cls||lab(e)===cls)&&m.some(x=>x.person_id===e.student_id));
-  html+='<h3>Absent students: inform parents</h3>'+table(['Name','Class','Message'],ab.map(e=>[esc(e.students.name),esc(lab(e)),wa(e.students.mobile,`${S.school}: ${e.students.name} was marked absent on ${day}.`)]))}
+  html+='<h3>Absent students: inform parents</h3>'+table(['Name','Class','Message'],ab.map(e=>[esc(e.students.name),esc(lab(e)),wa(e.students.mobile||e.students.mobile2,`${S.school}: ${e.students.name} was marked absent on ${day}.`)]))}
  const past=await q(db.from('attendance_daily').select().order('day',{ascending:false}).limit(90));
  main.innerHTML=`<p>Date <input type="date" id="day" value="${day}" max="${today()}"> Class <select id="cls"><option value="">All</option>${classes.map(c=>`<option ${c===cls?'selected':''}>${esc(c)}</option>`).join('')}</select></p>`+table(['Group','Total','Present','Absent','Not marked'],summary)+html+'<h3>Daily record</h3>'+daily(past);
  dateBox();$('#cls').onchange=e=>{cls=e.target.value;go(tab)};
@@ -184,7 +184,7 @@ async function students(){
  const paths=list.map(e=>e.students.photo).filter(Boolean), pics=paths.length?(await db.storage.from('photos').createSignedUrls(paths,3600)).data||[]:[];
  main.innerHTML=`<p><input id="cs" placeholder="🔍 Search name, roll, class, father, mobile" style="width:100%" value="${esc(cs)}"></p><p>${pick('so',['Name','Roll'],csort)} ${pick('cl',['All classes',...new Set(r.map(lab))],ccls)} ${fee?pick('fe',['All fees','Fees due','Paid'],cfee):''} ${btn('➕ Add student',add).replace('<button','<button class="on"')} ${btn('⬇ Download list',()=>csv(list))}</p><p><b>${list.length}</b> students</p><div class="cards">`+
  list.map(e=>{const s=e.students,due=dueOf(e),hue=[...s.name].reduce((n,c)=>n+c.charCodeAt(0),0)*37%360;
-  return `<div class="cd" data-a="${acts.push(()=>profile(s))-1}" data-k="${esc([s.name,s.father,s.mobile,lab(e),'roll '+e.roll].join(' ').toLowerCase())}">${pics.find(p=>p.path===s.photo)?.signedUrl?`<img class="av" alt="" src="${pics.find(p=>p.path===s.photo).signedUrl}">`:`<div class="av" style="background:hsl(${hue} 65% 38%)">${esc(s.name.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase())}</div>`}<b>${esc(s.name)}</b><br>Roll ${e.roll??'-'}<p><span>Class ${esc(lab(e))}</span>${fee?`<b class="${due>0?'red':'green'}">${due>0?money(due)+' left':'✓ Paid'}</b>`:''}</p>
+  return `<div class="cd" data-a="${acts.push(()=>profile(s))-1}" data-k="${esc([s.name,s.father,s.mobile,s.mobile2,lab(e),'roll '+e.roll].join(' ').toLowerCase())}">${pics.find(p=>p.path===s.photo)?.signedUrl?`<img class="av" alt="" src="${pics.find(p=>p.path===s.photo).signedUrl}">`:`<div class="av" style="background:hsl(${hue} 65% 38%)">${esc(s.name.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase())}</div>`}<b>${esc(s.name)}</b><br>Roll ${e.roll??'-'}<p><span>Class ${esc(lab(e))}</span>${fee?`<b class="${due>0?'red':'green'}">${due>0?money(due)+' left':'✓ Paid'}</b>`:''}</p>
   ${btn('Edit',()=>form('Edit student',fill(SF,s),o=>q(db.from('students').update(o).eq('id',s.id))))} ${fee?btn('Fee',()=>account(e,due)):''} ${can('admin')?btn('Archive',()=>leave('students',s.id)):''}</div>`}).join('')+'</div>';
  const find=()=>{cs=$('#cs').value;main.querySelectorAll('.cd').forEach(c=>c.hidden=!c.dataset.k.includes(cs.toLowerCase()))};
  $('#cs').oninput=find;find();
@@ -197,7 +197,7 @@ async function profile(s){
  ${btn('Change photo',()=>form('Change photo',[['file','Photo','file']],async()=>{const f=dlg.querySelector('[name=file]').files[0];if(!f)return;const photo=await upload(f);await q(db.from('students').update({photo}).eq('id',s.id));if(s.photo)await db.storage.from('photos').remove([s.photo])}))} ${btn('Edit',()=>form('Edit student',fill(SF,s),o=>q(db.from('students').update(o).eq('id',s.id))))} ${can('admin')?btn('Cancel admission',()=>leave('students',s.id)):''} ${btn('Add to another session',()=>enrolForm(s,false))} ${btn('Change class or roll',()=>enrolForm(s,true))}`);
 }
 
-const TF=[['name','Name'],['father','Father'],['mother','Mother'],['mobile','Mobile','tel'],G,['address','Address'],['joining_date','Date of joining','date']];
+const TF=[['name','Name'],['father','Father'],['mother','Mother'],['mobile','Mobile','tel'],['mobile2','Other number (optional)','tel'],G,['address','Address'],['joining_date','Date of joining','date']];
 let ts='';
 const pickPhoto=()=>dlg.querySelector('[name=file]').files[0];
 async function teachers(){
@@ -205,7 +205,7 @@ async function teachers(){
  const paths=r.map(t=>t.photo).filter(Boolean), pics=paths.length?(await db.storage.from('photos').createSignedUrls(paths,3600)).data||[]:[];
  const add=()=>form('Add teacher',[...TF,['file','Photo','file']],async o=>{const f=pickPhoto();delete o.file;if(f)o.photo=await upload(f,'teacher/');await q(db.from('teachers').insert(o))});
  main.innerHTML=`<p><input id="ts" placeholder="🔍 Search teacher name or mobile" style="flex:1" value="${esc(ts)}"> ${btn('➕ Add teacher',add).replace('<button','<button class="on"')}</p><div class="cards">`+r.map(t=>{const url=pics.find(p=>p.path===t.photo)?.signedUrl;
-  return `<div class="cd" data-a="${acts.push(()=>teacherProfile(t))-1}" data-k="${esc((t.name+' '+(t.mobile||'')).toLowerCase())}">${url?`<img class="av" alt="" src="${url}">`:`<div class="av" style="background:#7c3aed">${esc(t.name[0])}</div>`}<b>${esc(t.name)}</b><br>${esc(t.mobile)}<p><span>Joined ${esc(t.joining_date||'-')}</span></p></div>`}).join('')+'</div>';
+  return `<div class="cd" data-a="${acts.push(()=>teacherProfile(t))-1}" data-k="${esc((t.name+' '+(t.mobile||'')+' '+(t.mobile2||'')).toLowerCase())}">${url?`<img class="av" alt="" src="${url}">`:`<div class="av" style="background:#7c3aed">${esc(t.name[0])}</div>`}<b>${esc(t.name)}</b><br>${esc(t.mobile)}<p><span>Joined ${esc(t.joining_date||'-')}</span></p></div>`}).join('')+'</div>';
  const find=()=>{ts=$('#ts').value;main.querySelectorAll('.cd').forEach(c=>c.hidden=!c.dataset.k.includes(ts.toLowerCase()))};$('#ts').oninput=find;find();
 }
 async function teacherProfile(t){
@@ -218,26 +218,65 @@ async function teacherProfile(t){
  ${btn('Edit',()=>form('Edit teacher',fill(TF,t),o=>q(db.from('teachers').update(o).eq('id',t.id))))} ${btn('Add salary due or payment',()=>form('Salary entry',[['kind','Type',['due','paid']],['amount','Amount','number'],['note','Note']],o=>q(db.from('teacher_ledger').insert({...o,teacher_id:t.id}))))} ${can('admin')?btn('Mark as left',()=>leave('teachers',t.id)):''}`);
 }
 
+let feeClass=null;
+const total=l=>l.reduce((n,x)=>n+Number(x.amount),0);
+const stat=l=>'<div class="stats">'+l.map(([k,v])=>`<div>${k}<b>${money(v)}</b></div>`).join('')+'</div>';
 async function fees(){
- const c=await q(db.from('categories').select().order('name')), r=await roster(), d=await all(()=>db.from('dues').select().order('student_id'));
- const names=c.map(x=>x.name);
- const dueOf=e=>d.find(x=>x.student_id===e.student_id)?.due??0;
- main.innerHTML=`<p>Total due: <b>${money(r.reduce((n,e)=>n+Math.max(0,dueOf(e)),0))}</b></p><p>${btn(onlyDue?'Show all students':'Show only dues',()=>{onlyDue=!onlyDue;go(tab)})} ${btn('This month’s collection',report)} ${btn('New category',()=>form('New fee category',[['name','Name'],['type','Type',['monthly','one-time']],['amount','Amount (₹)','number']],o=>q(db.from('categories').insert(o))))} ${btn('Charge a fee',()=>form('Charge fee for '+ses,[['cat','Category',names],['month','Month (monthly fees only)','month'],['class','Class',['All classes',...new Set(r.flatMap(e=>[e.class,lab(e)]))]]],async o=>{
-  const k=c.find(x=>x.name===o.cat);if(!k)return alert('Add a category first.');
-  if(k.type==='monthly'&&!o.month)return alert('Choose a month.');
-  const label=k.name+(k.type==='monthly'?' '+o.month:'');
-  const rows=r.filter(e=>o.class==='All classes'||e.class===o.class||lab(e)===o.class).map(e=>({student_id:e.student_id,session:ses,label,amount:k.amount}));
-  await q(db.from('charges').upsert(rows,{onConflict:'student_id,session,label',ignoreDuplicates:true}))}))}</p>`+
- table(['Category','Type','₹'],c.map(x=>[esc(x.name),x.type,x.amount]))+
- table(['Class','Name','Due (₹)',''],r.filter(e=>!onlyDue||dueOf(e)>0).map(e=>{const due=dueOf(e);return[esc(lab(e)),esc(e.students.name),due,btn('Account',()=>account(e,due))+(due>0?' '+remind(e,due):'')]}));
+ const c=await q(db.from('categories').select().order('name'));
+ if(feeClass!==null)return structure(c);
+ const r=await roster();
+ const ch=await all(()=>db.from('charges').select('id,student_id,amount').order('id'));
+ const py=await all(()=>db.from('payments').select('id,student_id,amount').is('deleted_on',null).order('id'));
+ const by=l=>l.reduce((m,x)=>(m[x.student_id]=(m[x.student_id]||0)+Number(x.amount),m),{}), billed=by(ch), paid=by(py);
+ const rows=r.map(e=>({e,b:billed[e.student_id]||0,p:paid[e.student_id]||0})), due=x=>x.b-x.p, sum=(l,f)=>l.reduce((n,x)=>n+f(x),0);
+ const cl={};rows.forEach(x=>(cl[lab(x.e)]??=[]).push(x));
+ main.innerHTML=stat([['Total billed',sum(rows,x=>x.b)],['Collected',sum(rows,x=>x.p)],['Pending',sum(rows,x=>Math.max(0,due(x)))]])+
+ `<p>${btn('🧾 Generate fees',()=>generate(c,r)).replace('<button','<button class="on"')} ${btn('🏷 Class fee structure',()=>{feeClass='';go(tab)})} ${btn(onlyDue?'Show all students':'Show only dues',()=>{onlyDue=!onlyDue;go(tab)})} ${btn('This month’s collection',report)}</p><h3>Students</h3>`+
+ table(['Class','Roll','Name','Billed','Paid','Due',''],rows.filter(x=>!onlyDue||due(x)>0).map(x=>[esc(lab(x.e)),x.e.roll,esc(x.e.students.name),money(x.b),money(x.p),`<b class="${due(x)>0?'red':'green'}">${money(due(x))}</b>`,btn('Open account',()=>account(x.e))+(due(x)>0?' '+remind(x.e,due(x)):'')]))+
+ '<h3>Class summary</h3>'+table(['Class','Students','Billed','Paid','Pending'],Object.entries(cl).map(([k,l])=>[esc(k),l.length,money(sum(l,x=>x.b)),money(sum(l,x=>x.p)),money(sum(l,x=>Math.max(0,due(x))))]));
 }
-async function account(e,due){
- const ch=await q(db.from('charges').select().eq('student_id',e.student_id).order('id'));
- const pay=await q(db.from('payments').select().eq('student_id',e.student_id).is('deleted_on',null).order('id'));
+const newHead=()=>form('Fee head',[['name','Name (e.g. Tuition, Admission)'],['type','Type',['monthly','one-time']],['amount','Default amount (₹)','number']],o=>q(db.from('categories').insert(o)));
+async function structure(c){
+ const names=[...new Set((await classList()).map(x=>x.name))];
+ if(!names.includes(feeClass))feeClass=names[0]||'';
+ const st=await q(db.from('fee_structure').select().eq('session',ses).eq('class',feeClass)), admin=can('admin');
+ const amt=k=>st.find(x=>x.category_id===k.id)?.amount??k.amount;
+ const y=parseInt(ses)-1, prev=y+'-'+String(y+1).slice(2);
+ main.innerHTML=`<p>${btn('← Back to fees',()=>{feeClass=null;go(tab)})} Class <select id="fc">${names.map(n=>`<option ${n===feeClass?'selected':''}>${esc(n)}</option>`).join('')}</select> ${btn('➕ New fee head',newHead)} ${admin?btn('Copy structure from '+prev,async()=>{const old=await q(db.from('fee_structure').select().eq('session',prev));if(!old.length)return alert('No structure in '+prev);await q(db.from('fee_structure').upsert(old.map(x=>({...x,session:ses})),{ignoreDuplicates:true}));go(tab)}):''}</p><h3>Fees for class ${esc(feeClass)||'(add a class first)'}, ${esc(ses)}</h3>`+
+ table(['Fee head','Type','Amount (₹)'],c.map(k=>[esc(k.name),k.type,`<input type="number" min="0" data-c="${k.id}" value="${amt(k)}" ${admin?'':'disabled'}>`]),false)+
+ (admin&&feeClass?`<p>${btn('Save class fees',async()=>{await q(db.from('fee_structure').upsert([...main.querySelectorAll('input[data-c]')].map(i=>({session:ses,class:feeClass,category_id:+i.dataset.c,amount:+i.value||0}))));alert('Saved. Enter 0 for a fee this class does not pay.')}).replace('<button','<button class="on"')}</p>`:'');
+ $('#fc').onchange=e=>{feeClass=e.target.value;go(tab)};
+}
+function generate(c,r){
+ if(!c.length)return alert('First add fee heads in Class fee structure.');
+ form('Generate fees for '+ses,[['head','Which fees',['All monthly fees',...c.map(k=>k.name)]],['month','Month (for monthly fees)','month',today().slice(0,7)],['class','Class',['All classes',...new Set(r.map(e=>e.class))]]],async o=>{
+  const heads=c.filter(k=>o.head==='All monthly fees'?k.type==='monthly':k.name===o.head);
+  if(heads.some(k=>k.type==='monthly')&&!o.month){alert('Choose a month.');return false}
+  const st=await all(()=>db.from('fee_structure').select().eq('session',ses).order('class').order('category_id'));
+  const off=await all(()=>db.from('concessions').select().order('student_id').order('category_id'));
+  const rows=r.filter(e=>o.class==='All classes'||e.class===o.class).flatMap(e=>heads.map(k=>({student_id:e.student_id,session:ses,label:k.name+(k.type==='monthly'?' '+o.month:''),
+   amount:Number(st.find(x=>x.class===e.class&&x.category_id===k.id)?.amount??k.amount)-Number(off.find(x=>x.student_id===e.student_id&&x.category_id===k.id)?.amount??0)}))).filter(x=>x.amount>0);
+  if(!rows.length||!confirm(`Bill ${rows.length} fee entries, total ${money(total(rows))}? Entries already billed are skipped.`))return false;
+  await q(db.from('charges').upsert(rows,{onConflict:'student_id,session,label',ignoreDuplicates:true}));
+ });
+}
+async function account(e){
+ const id=e.student_id;
+ const ch=await q(db.from('charges').select().eq('student_id',id).order('id'));
+ const pay=await q(db.from('payments').select().eq('student_id',id).is('deleted_on',null).order('id'));
+ const due=total(ch)-total(pay), admin=can('admin');
+ let left=total(pay);const pending=[];
+ const lines=ch.map(x=>{const used=Math.min(left,x.amount);left-=used;const bal=x.amount-used;if(bal>0)pending.push(x.label);
+  return[esc(x.label),x.session,money(x.amount),money(bal),`<b class="${bal?'red':'green'}">${!bal?'Paid':used?'Part paid':'Pending'}</b>`,admin?btn('Delete',()=>drop('charges',x.id)):'']});
  const receipt=p=>showReceipt(e,p);
- show(`<h3>${esc(e.students.name)}: ₹${due} due</h3>${table(['Fee','Session','₹',''],ch.map(x=>[esc(x.label),x.session,x.amount,can('admin')?btn('Delete',()=>drop('charges',x.id)):'']))}${table(['Receipt','Date','₹',''],pay.map(p=>[p.id,p.day,p.amount,btn('Open',()=>receipt(p))+(can('admin')?' '+btn('Cancel',()=>binPay(p.id,today())):'')]))}${btn('Collect payment',()=>form('Collect payment',[['','Payment','head'],['amount','Amount (₹)','number'],['mode','Mode',['Cash','UPI','Bank']],['utr','UTR / reference (online payment)'],['note','Towards (fee names)'],['','Receiver details','head'],['received_by','Received by (name)'],['account','Received in (bank account / cash box)'],['payer','Paid by (parent or student name)']],async o=>{
-  const p=await q(db.from('payments').insert({...o,student_id:e.student_id,balance:due-o.amount}).select().single());
-  await go('Fees');setTimeout(()=>receipt(p))}))}`);
+ const collect=()=>form('Collect payment',[['','Payment','head'],['amount','Amount (₹)','number',due>0?due:''],['mode','Mode',['Cash','UPI','Bank']],['utr','UTR / reference (online payment)'],['note','Towards','text',pending.join(', ')],['','Receiver details','head'],['received_by','Received by (name)','text',me.email.split('@')[0]],['account','Received in (bank account / cash box)'],['payer','Paid by (parent or student name)']],async o=>{
+  if(!(o.amount>0)){alert('Enter an amount above 0.');return false}
+  if(+o.amount>due&&!confirm('This is more than the due amount. Keep the extra as advance?'))return false;
+  const p=await q(db.from('payments').insert({...o,student_id:id,balance:due-o.amount}).select().single());
+  await go(tab);setTimeout(()=>receipt(p))});
+ const extra=()=>form('Add extra charge or fine',[['label','Name (e.g. Late fine April)'],['amount','Amount (₹)','number']],o=>{if(!o.label||!(o.amount>0)){alert('Enter a name and amount.');return false}return q(db.from('charges').insert({...o,student_id:id,session:ses}))});
+ const concession=async()=>{const c=await q(db.from('categories').select().order('name'));form('Concession (applies to fees generated from now)',[['head','Fee head',c.map(k=>k.name)],['amount','Discount per bill (₹), 0 to remove','number']],o=>q(db.from('concessions').upsert({student_id:id,category_id:c.find(k=>k.name===o.head).id,amount:o.amount||0})))};
+ show(`<h3>${esc(e.students.name)}, class ${esc(lab(e))}</h3>${stat([['Billed',total(ch)],['Paid',total(pay)],[due<0?'Advance':'Due',Math.abs(due)]])}<p>${btn('💰 Collect payment',collect).replace('<button','<button class="on"')} ${btn('Add charge / fine',extra)} ${admin?btn('Concession',concession):''}</p><h4>Fee details</h4>${table(['Fee','Session','Amount','Balance','Status',''],lines,false)}<h4>Receipts</h4>${table(['No.','Date','Amount','Mode',''],pay.map(p=>[p.id,p.day,money(p.amount),esc(p.mode),btn('Open',()=>receipt(p))+(admin?' '+btn('Cancel',()=>binPay(p.id,today())):'')]),false)}`);
 }
 
 async function staff(){
@@ -280,7 +319,7 @@ function filter(i){const v=i.value.toLowerCase();i.nextElementSibling.querySelec
 document.addEventListener('input',e=>{if(e.target.className==='find')filter(e.target)});
 async function findStudent(text){
  const v=text.replace(/[,()%*"\\]/g,' ').trim();if(!v)return;
- const r=await q(db.from('students').select('*,enrollments(*)').or(['name','father','mother','village','aadhaar','pin','mobile'].map(f=>`${f}.ilike.%${v}%`).join(',')).limit(50));
+ const r=await q(db.from('students').select('*,enrollments(*)').or(['name','father','mother','village','aadhaar','pin','mobile','mobile2'].map(f=>`${f}.ilike.%${v}%`).join(',')).limit(50));
  show(`<h3>Students matching “${esc(v)}”</h3>`+table(['Name','Father','Village','Class history',''],r.map(s=>[esc(s.name)+(s.left_on?' (left)':''),esc(s.father),esc(s.village),s.enrollments.map(e=>esc(e.session+': '+lab(e))).join('<br>'),btn('Profile',()=>profile(s))])));
 }
 async function enrolForm(s,change){
@@ -302,7 +341,7 @@ async function classPage(){
 let onlyDue=false;
 const money=n=>'₹'+Number(n).toLocaleString('en-IN');
 function wa(phone,msg){let n=String(phone||'').replace(/\D/g,'').replace(/^0/,'');if(n.length===10)n='91'+n;return n.length<11?'No mobile':`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(msg)}">WhatsApp</a>`}
-const remind=(e,due)=>wa(e.students.mobile,`${S.school}: fee of ${money(due)} is due for ${e.students.name}. Please pay at the school office.`);
+const remind=(e,due)=>wa(e.students.mobile||e.students.mobile2,`${S.school}: fee of ${money(due)} is due for ${e.students.name}. Please pay at the school office.`);
 const monthPay=()=>all(()=>db.from('payments').select().gte('day',today().slice(0,8)+'01').is('deleted_on',null).order('id'));
 async function report(){
  const g={};(await monthPay()).forEach(p=>{const k=p.day+'|'+p.mode;g[k]??=[p.day,esc(p.mode),0,0];g[k][2]++;g[k][3]+=Number(p.amount)});
@@ -319,7 +358,7 @@ async function extras(){
  }
  if(can('students')){
   const c={};r.forEach(e=>{const k=lab(e);c[k]??=[esc(k),0,0,0];c[k][1]++;if(e.students.gender==='Male')c[k][2]++;if(e.students.gender==='Female')c[k][3]++});
-  html+='<h3>Class strength</h3>'+table(['Class','Total','Male','Female'],Object.values(c))+'<h3>Birthdays today</h3>'+table(['Name','Class','Wish'],r.filter(e=>e.students.dob?.slice(5)===today().slice(5)).map(e=>[esc(e.students.name),esc(lab(e)),wa(e.students.mobile,`Happy birthday ${e.students.name}! From ${S.school}.`)]));
+  html+='<h3>Class strength</h3>'+table(['Class','Total','Male','Female'],Object.values(c))+'<h3>Birthdays today</h3>'+table(['Name','Class','Wish'],r.filter(e=>e.students.dob?.slice(5)===today().slice(5)).map(e=>[esc(e.students.name),esc(lab(e)),wa(e.students.mobile||e.students.mobile2,`Happy birthday ${e.students.name}! From ${S.school}.`)]));
  }
  main.insertAdjacentHTML('beforeend',html);
 }
@@ -343,7 +382,7 @@ async function exams(){
 async function card(e){
  const m=await q(db.from('marks').select().eq('student_id',e.student_id).eq('session',ses).order('exam').order('subject'));
  const parts=[...new Set(m.map(x=>x.exam))].map(name=>{const l=m.filter(x=>x.exam===name),got=l.reduce((n,x)=>n+Number(x.marks),0),of=l.reduce((n,x)=>n+Number(x.max),0);return{name,l,got,of,pc:(got*100/of).toFixed(1)}});
- show(`<h2>${esc(S.school)}</h2><h3>Report card ${esc(ses)}</h3><p>${esc(e.students.name)}, class ${esc(lab(e))}<br>Father: ${esc(e.students.father)}</p>`+(parts.map(p=>`<h4>${esc(p.name)}: ${p.got}/${p.of} (${p.pc}%)</h4>`+table(['Subject','Marks','Full marks'],p.l.map(x=>[esc(x.subject),x.marks,x.max]),false)).join('')||'<p>No marks entered yet.</p>')+`${btn('Print',()=>print())} ${wa(e.students.mobile,`${S.school}: result of ${e.students.name}, ${parts.map(p=>p.name+' '+p.pc+'%').join(', ')}`)}`);
+ show(`<h2>${esc(S.school)}</h2><h3>Report card ${esc(ses)}</h3><p>${esc(e.students.name)}, class ${esc(lab(e))}<br>Father: ${esc(e.students.father)}</p>`+(parts.map(p=>`<h4>${esc(p.name)}: ${p.got}/${p.of} (${p.pc}%)</h4>`+table(['Subject','Marks','Full marks'],p.l.map(x=>[esc(x.subject),x.marks,x.max]),false)).join('')||'<p>No marks entered yet.</p>')+`${btn('Print',()=>print())} ${wa(e.students.mobile||e.students.mobile2,`${S.school}: result of ${e.students.name}, ${parts.map(p=>p.name+' '+p.pc+'%').join(', ')}`)}`);
 }
 async function expenses(){
  const x=await all(()=>db.from('expenses').select().order('day',{ascending:false}).order('id')), month=today().slice(0,7);
@@ -369,7 +408,7 @@ async function transactions(){
  table(['Txn ID','Student','Amount','Method','Details','By','When',''],list.map(p=>['TXN'+String(p.id).padStart(6,'0'),esc(p.students.name),money(p.amount),esc(p.mode),esc([p.utr,p.account,p.payer&&'from '+p.payer,p.note].filter(Boolean).join(' · ')),esc(p.received_by||(p.collected_by||'').split('@')[0]),p.created_at?new Date(p.created_at).toLocaleString('en-IN'):p.day,btn('Receipt',()=>showReceipt({students:p.students,class:''},p))+(can('admin')?' '+btn(tBin?'Restore':'Cancel',()=>binPay(p.id,tBin?null:today())):'')]));
  $('#f1').onchange=e=>{tFrom=e.target.value||tFrom;go(tab)};$('#f2').onchange=e=>{tTo=e.target.value||tTo;go(tab)};$('#fm').onchange=e=>{tMode=e.target.value;go(tab)};
 }
-const BACKUP={settings:'id',profiles:'id',students:'id',enrollments:'student_id,session',classes:'id',teachers:'id',attendance:'person_id,day',teacher_ledger:'id',categories:'id',charges:'id',payments:'id',marks:'student_id,session,exam,subject',expenses:'id',notices:'id'};
+const BACKUP={settings:'id',profiles:'id',students:'id',enrollments:'student_id,session',classes:'id',teachers:'id',attendance:'person_id,day',teacher_ledger:'id',categories:'id',fee_structure:'session,class,category_id',concessions:'student_id,category_id',charges:'id',payments:'id',marks:'student_id,session,exam,subject',expenses:'id',notices:'id'};
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
 const script=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)});
 async function backup(full){
