@@ -38,8 +38,25 @@ table{border-radius:10px;overflow:hidden}th{background:#eef0ff}.find{width:100%;
 .cd[hidden]{display:none}.av{float:left;width:56px;height:56px;border-radius:14px;color:#fff;font:700 20px/56px sans-serif;text-align:center;margin-right:12px}.cd p{clear:both;padding-top:8px;margin:0 0 8px;display:flex;justify-content:space-between}.red{color:#d62f2f}.green{color:#15803d}
 @media screen and (max-width:640px){body{padding-bottom:80px}nav{position:static;flex-wrap:wrap;overflow:visible;border:0}
 nav>button{position:fixed;bottom:0;z-index:8;width:16.66%;border-radius:0;font-size:11px;padding:6px 0;min-height:60px;white-space:normal}#inst{bottom:72px!important}}
+body{background:#f4f5fb}header{padding:22px 24px;align-items:center;gap:16px}h1{font:700 24px 'IBM Plex Sans',sans-serif}
+#top{display:flex;flex-wrap:wrap;gap:10px;align-items:center}#top button{background:#ffffff26;border-color:#ffffff55;color:#fff}
+input,select,button{min-height:44px;padding:9px 14px}button{font-weight:600;transition:.15s}button:hover{filter:brightness(.95);transform:translateY(-1px)}input:focus,select:focus{outline:3px solid #6366f140;border-color:#6366f1}
+main{padding:8px 24px 60px;max-width:1300px}#sub{display:flex;flex-wrap:wrap;gap:8px;padding:16px 24px 0}#sub button{border-radius:30px}nav .sub{display:none}
+main>p{background:#fff;padding:14px;border-radius:16px;box-shadow:0 2px 10px #0000000a;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+h3{margin:22px 0 10px}table{border:0;box-shadow:0 3px 14px #0000000d;border-radius:16px}td,th{border:0;border-bottom:1px solid #eef0f6;padding:13px 14px}th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#5b6178}
+.cd{cursor:pointer;transition:.2s}.cd *{}.cd:hover{transform:translateY(-3px);box-shadow:0 10px 24px #0000001a}img.av{object-fit:cover}
+dialog{border:0;border-radius:22px;padding:24px;box-shadow:0 20px 60px #0005;width:min(720px,94vw)}dialog::backdrop{background:#11102a99;backdrop-filter:blur(3px)}
+.x{float:right;border-radius:50%;width:44px;padding:0;font-size:22px}dialog h3{margin-top:4px}
+dialog form{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}dialog label{margin:0;font-size:13px;font-weight:600;color:#5b6178}dialog label>*{display:block;margin-top:5px}
+dialog form h4{grid-column:1/-1;margin:8px 0 0;padding-bottom:6px;border-bottom:2px solid var(--c);color:var(--c)}.save{grid-column:1/-1;min-height:52px}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.dl div{background:#f4f5fb;border-radius:12px;padding:10px 14px}.dl small{display:block;color:#6b7089}
+.hero{text-align:center;margin-bottom:16px}.hero img,.hero span{width:130px;height:130px;border-radius:50%;object-fit:cover;display:inline-block;background:#e0e3ff;font:700 48px/130px sans-serif}
+@media screen and (min-width:900px){body:not(.out){padding-left:230px}nav{position:fixed;top:0;bottom:0;left:0;width:230px;flex-direction:column;flex-wrap:nowrap;align-content:stretch;background:#1e1b4b;padding:24px 14px}
+nav::before{content:'🏫 School App';color:#fff;font-weight:700;font-size:19px;padding:0 10px 20px}nav>button{text-align:left;background:none;border:0;color:#c7d2fe;min-height:50px}nav>button.on{background:var(--c);color:#fff}}
+@media screen and (max-width:640px){header{padding:18px 14px}#top,#gs{width:100%}main{padding:8px 12px 40px}#sub{padding:12px 12px 0}nav{padding:0}dialog{border-radius:0;width:100vw;padding:18px}}
+body.out #sub{display:none}@media print{body{padding:0!important}#sub{display:none}}
 </style></head><body>
-<header><h1>Success International School</h1><div id="top"></div></header><nav></nav><main></main><dialog></dialog><button id="inst" hidden style="position:fixed;right:12px;bottom:12px;z-index:9;background:#e0a100;font-weight:700">Install app</button>
+<header><h1>Success International School</h1><div id="top"></div></header><nav></nav><div id="sub"></div><main></main><dialog></dialog><button id="inst" hidden style="position:fixed;right:12px;bottom:12px;z-index:9;background:#e0a100;font-weight:700">Install app</button>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // Put your project values here (Supabase > Project Settings > API). Never use the service_role key.
@@ -48,7 +65,7 @@ const KEY='sb_publishable_proO5iAnL-8XmO6CxBvj6A_jqs2hrng';
 const db=supabase.createClient(URL_,KEY,{auth:{storage:sessionStorage}});
 const $=s=>document.querySelector(s), main=$('main'), dlg=$('dialog');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const q=async p=>{const{data,error}=await p;if(error){if(/JWT/i.test(error.message))login(EXPIRED);else alert(error.message);throw error}return data};
+const q=async p=>{const{data,error}=await p;if(error){if(error.code==='23505')alert('Duplicate entry: this roll number or record already exists.');else if(/JWT/i.test(error.message))login(EXPIRED);else alert(error.message);throw error}return data};
 const all=async f=>{const o=[];let r;do{r=await q(f().range(o.length,o.length+999));o.push(...r)}while(r.length===1000);return o};
 const today=()=>new Date().toLocaleDateString('en-CA');
 const Y=new Date().getFullYear()-(new Date().getMonth()<3);
@@ -56,12 +73,12 @@ let ses=Y+'-'+String(Y+1).slice(2), me, sid, tab, timer, day=today();
 
 const table=(head,rows,find=true)=>(find&&rows.length>1?'<input class="find" placeholder="Search this list">':'')+`<div class="scroll"><table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map((c,i)=>`<td data-l="${head[i]}">${c??''}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${head.length}">Nothing here yet.</td></tr>`}</table></div>`;
 let acts=[];const btn=(t,f)=>`<button type="button" data-a="${acts.push(f)-1}">${t}</button>`;
-document.onclick=e=>{const a=e.target.dataset.a;if(a!==undefined)acts[a]()};
-const show=h=>{dlg.innerHTML=h+'<p>'+btn('Close',()=>dlg.close())+'</p>';if(!dlg.open)dlg.showModal()};
+document.onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a!==undefined)acts[a]()};
+const show=h=>{dlg.innerHTML=btn('×',()=>dlg.close()).replace('<button','<button class="x" aria-label="Close"')+h;if(!dlg.open)dlg.showModal()};
 // field: [name,label,type or options,value]
 function form(title,fields,save){
- show(`<h3>${title}</h3><form>${fields.map(([n,l,t='text',v=''])=>`<label>${l}${Array.isArray(t)?`<select name="${n}">${t.map(o=>`<option ${o==v?'selected':''}>${esc(o)}</option>`).join('')}</select>`:`<input name="${n}" type="${t}" ${t==='file'?'accept="image/*"':''} value="${esc(v)}" ${/name|amount|session/.test(n)?'required':''}>`}</label>`).join('')}<button>Save</button></form>`);
- dlg.querySelector('form').onsubmit=async e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));for(const k in o)if(o[k]==='')o[k]=null;await save(o);dlg.close();go(tab)};
+ show(`<h3>${title}</h3><form>${fields.map(([n,l,t='text',v=''])=>t==='head'?`<h4>${l}</h4>`:`<label>${l}${Array.isArray(t)?`<select name="${n}">${t.map(o=>`<option ${o==v?'selected':''}>${esc(o)}</option>`).join('')}</select>`:`<input name="${n}" type="${t}" ${t==='file'?'accept="image/*"':''} value="${esc(v)}" ${/name|amount|session|roll|received/.test(n)?'required':''}>`}</label>`).join('')}<button class="on save">Save</button></form>`);
+ dlg.querySelector('form').onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const o=Object.fromEntries(new FormData(e.target));for(const k in o)if(o[k]==='')o[k]=null;if(await save(o)===false)return;dlg.close();go(tab)}finally{b.disabled=false}};
 }
 
 const EXPIRED='Your session expired — please log in again.';
@@ -96,7 +113,8 @@ async function go(t){
  const cur=G.find(g=>g[3].includes(t)), shown=G.filter(g=>g[3].some(ok));
  document.body.style.setProperty('--c',cur[2]);
  const tbtn=(label,page,on)=>btn(label,()=>go(page)).replace('<button',`<button class="${on?'on':''}"`);
- $('nav').innerHTML=shown.map((g,i)=>tbtn(g[0]+' '+g[1],g[3].find(ok),g===cur).replace('<button',`<button style="left:${i*100/6}%"`)).join('')+`<div class="sub">${cur[3].filter(ok).length>1?cur[3].filter(ok).map(n=>tbtn(n,n,n===t)).join(''):''}</div>`;
+ $('nav').innerHTML=shown.map((g,i)=>tbtn(g[0]+' '+g[1],g[3].find(ok),g===cur).replace('<button',`<button style="left:${i*100/6}%"`)).join('');
+ $('#sub').innerHTML=cur[3].filter(ok).length>1?cur[3].filter(ok).map(n=>tbtn(n,n,n===t)).join(''):'';
  $('#top').innerHTML=`${can('students')?'<input id="gs" placeholder="Find any student, press Enter" size="26"> ':''}Session <input id="ses" size="7" value="${ses}"> ${btn('Change password',()=>form('Change password',[['password','New password','password']],o=>q(db.auth.updateUser(o))))} ${btn('Log out',async()=>{await db.auth.signOut();login()})}`;
  if($('#gs'))$('#gs').onchange=e=>findStudent(e.target.value);
  $('#ses').onchange=e=>{ses=e.target.value;go(tab)};
@@ -146,7 +164,7 @@ async function attendance(){
  main.innerHTML=`<p>Date <input type="date" id="day" value="${day}" max="${today()}"> Class <select id="cls"><option value="">All</option>${classes.map(c=>`<option ${c===cls?'selected':''}>${esc(c)}</option>`).join('')}</select></p>`+table(['Group','Total','Present','Absent','Not marked'],summary)+html+'<h3>Daily record</h3>'+daily(past);
  dateBox();$('#cls').onchange=e=>{cls=e.target.value;go(tab)};
 }
-const details=(f,o)=>table(['Detail','Value'],f.map(([n,l])=>[l,esc(o[n])]),false);
+const details=(f,o)=>'<div class="dl">'+f.map(([n,l])=>`<div><small>${l}</small>${esc(o[n])||'-'}</div>`).join('')+'</div>';
 
 let cs='', csort='Name', ccls='All classes', cfee='All fees';
 async function students(){
@@ -158,13 +176,16 @@ async function students(){
  const pick=(id,o,v)=>`<select id="${id}">${o.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`;
  const add=()=>classes.length?form('Add student',[...SF,...enrolF(classes.map(lab)),['file','Photo','file']],async o=>{
   const f=dlg.querySelector('[name=file]').files[0], k=classes.find(c=>lab(c)===o.class), roll=o.roll;delete o.file;delete o.class;delete o.roll;
+  if((await q(db.from('enrollments').select('roll').eq('session',ses).eq('class',k.name).eq('section',k.section).eq('roll',roll))).length){alert('Roll '+roll+' is already used in this class.');return false}
+  if(o.aadhaar&&(await q(db.from('students').select('id').eq('aadhaar',o.aadhaar))).length){alert('A student with this Aadhaar number is already registered (check the Recycle bin too).');return false}
   if(f)o.photo=await upload(f);
   const s=await q(db.from('students').insert(o).select().single());
   await q(db.from('enrollments').insert({student_id:s.id,session:ses,class:k.name,section:k.section,roll}))}):alert('First add a class: Students > Classes.');
+ const paths=list.map(e=>e.students.photo).filter(Boolean), pics=paths.length?(await db.storage.from('photos').createSignedUrls(paths,3600)).data||[]:[];
  main.innerHTML=`<p><input id="cs" placeholder="🔍 Search name, roll, class, father, mobile" style="width:100%" value="${esc(cs)}"></p><p>${pick('so',['Name','Roll'],csort)} ${pick('cl',['All classes',...new Set(r.map(lab))],ccls)} ${fee?pick('fe',['All fees','Fees due','Paid'],cfee):''} ${btn('➕ Add student',add).replace('<button','<button class="on"')} ${btn('⬇ Download list',()=>csv(list))}</p><p><b>${list.length}</b> students</p><div class="cards">`+
  list.map(e=>{const s=e.students,due=dueOf(e),hue=[...s.name].reduce((n,c)=>n+c.charCodeAt(0),0)*37%360;
-  return `<div class="cd" data-k="${esc([s.name,s.father,s.mobile,lab(e),'roll '+e.roll].join(' ').toLowerCase())}"><div class="av" style="background:hsl(${hue} 65% 38%)">${esc(s.name.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase())}</div><b>${esc(s.name)}</b><br>Roll ${e.roll??'-'}<p><span>Class ${esc(lab(e))}</span>${fee?`<b class="${due>0?'red':'green'}">${due>0?money(due)+' left':'✓ Paid'}</b>`:''}</p>
-  ${btn('View',()=>profile(s))} ${btn('Edit',()=>form('Edit student',fill(SF,s),o=>q(db.from('students').update(o).eq('id',s.id))))} ${fee?btn('Fee',()=>account(e,due)):''} ${can('admin')?btn('Archive',()=>leave('students',s.id)):''}</div>`}).join('')+'</div>';
+  return `<div class="cd" data-a="${acts.push(()=>profile(s))-1}" data-k="${esc([s.name,s.father,s.mobile,lab(e),'roll '+e.roll].join(' ').toLowerCase())}">${pics.find(p=>p.path===s.photo)?.signedUrl?`<img class="av" alt="" src="${pics.find(p=>p.path===s.photo).signedUrl}">`:`<div class="av" style="background:hsl(${hue} 65% 38%)">${esc(s.name.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase())}</div>`}<b>${esc(s.name)}</b><br>Roll ${e.roll??'-'}<p><span>Class ${esc(lab(e))}</span>${fee?`<b class="${due>0?'red':'green'}">${due>0?money(due)+' left':'✓ Paid'}</b>`:''}</p>
+  ${btn('Edit',()=>form('Edit student',fill(SF,s),o=>q(db.from('students').update(o).eq('id',s.id))))} ${fee?btn('Fee',()=>account(e,due)):''} ${can('admin')?btn('Archive',()=>leave('students',s.id)):''}</div>`}).join('')+'</div>';
  const find=()=>{cs=$('#cs').value;main.querySelectorAll('.cd').forEach(c=>c.hidden=!c.dataset.k.includes(cs.toLowerCase()))};
  $('#cs').oninput=find;find();
  $('#so').onchange=e=>{csort=e.target.value;go(tab)};$('#cl').onchange=e=>{ccls=e.target.value;go(tab)};if(fee)$('#fe').onchange=e=>{cfee=e.target.value;go(tab)};
@@ -172,7 +193,7 @@ async function students(){
 async function profile(s){
  const url=s.photo?(await db.storage.from('photos').createSignedUrl(s.photo,300)).data?.signedUrl:'';
  const past=await q(db.from('enrollments').select().eq('student_id',s.id).order('session'));
- show(`${url?`<img class="photo" src="${url}" alt="Student photo">`:''}<h3>${esc(s.name)}</h3>${details(SF,s)}${await history('student',s.id)}${table(['Session','Class','Roll'],past.map(e=>[esc(e.session),esc(lab(e)),e.roll]),false)}
+ show(`<div class="hero">${url?`<img src="${url}" alt="Student photo">`:`<span>${esc(s.name[0])}</span>`}<h3>${esc(s.name)}</h3>${s.photo&&!url?'<small class="red">The saved photo could not be loaded. Use Change photo.</small>':''}</div>${details(SF,s)}${await history('student',s.id)}${table(['Session','Class','Roll'],past.map(e=>[esc(e.session),esc(lab(e)),e.roll]),false)}
  ${btn('Change photo',()=>form('Change photo',[['file','Photo','file']],async()=>{const f=dlg.querySelector('[name=file]').files[0];if(!f)return;const photo=await upload(f);await q(db.from('students').update({photo}).eq('id',s.id));if(s.photo)await db.storage.from('photos').remove([s.photo])}))} ${btn('Edit',()=>form('Edit student',fill(SF,s),o=>q(db.from('students').update(o).eq('id',s.id))))} ${can('admin')?btn('Cancel admission',()=>leave('students',s.id)):''} ${btn('Add to another session',()=>enrolForm(s,false))} ${btn('Change class or roll',()=>enrolForm(s,true))}`);
 }
 
@@ -202,7 +223,7 @@ async function account(e,due){
  const ch=await q(db.from('charges').select().eq('student_id',e.student_id).order('id'));
  const pay=await q(db.from('payments').select().eq('student_id',e.student_id).is('deleted_on',null).order('id'));
  const receipt=p=>showReceipt(e,p);
- show(`<h3>${esc(e.students.name)}: ₹${due} due</h3>${table(['Fee','Session','₹',''],ch.map(x=>[esc(x.label),x.session,x.amount,can('admin')?btn('Delete',()=>drop('charges',x.id)):'']))}${table(['Receipt','Date','₹',''],pay.map(p=>[p.id,p.day,p.amount,btn('Open',()=>receipt(p))+(can('admin')?' '+btn('Cancel',()=>binPay(p.id,today())):'')]))}${btn('Collect payment',()=>form('Collect payment',[['amount','Amount (₹)','number'],['mode','Mode',['Cash','UPI','Bank']],['utr','UTR / reference (online payment)'],['note','Towards (fee names)']],async o=>{
+ show(`<h3>${esc(e.students.name)}: ₹${due} due</h3>${table(['Fee','Session','₹',''],ch.map(x=>[esc(x.label),x.session,x.amount,can('admin')?btn('Delete',()=>drop('charges',x.id)):'']))}${table(['Receipt','Date','₹',''],pay.map(p=>[p.id,p.day,p.amount,btn('Open',()=>receipt(p))+(can('admin')?' '+btn('Cancel',()=>binPay(p.id,today())):'')]))}${btn('Collect payment',()=>form('Collect payment',[['','Payment','head'],['amount','Amount (₹)','number'],['mode','Mode',['Cash','UPI','Bank']],['utr','UTR / reference (online payment)'],['note','Towards (fee names)'],['','Receiver details','head'],['received_by','Received by (name)'],['account','Received in (bank account / cash box)'],['payer','Paid by (parent or student name)']],async o=>{
   const p=await q(db.from('payments').insert({...o,student_id:e.student_id,balance:due-o.amount}).select().single());
   await go('Fees');setTimeout(()=>receipt(p))}))}`);
 }
@@ -264,7 +285,7 @@ async function classPage(){
  const count=c=>r?r.filter(e=>lab(e)===lab(c)).length:'-';
  const y=parseInt(ses)-1, prev=y+'-'+String(y+1).slice(2);
  main.innerHTML=(admin?`<p>${btn('Add class',()=>form('Add class to '+ses,[['name','Class name (e.g. 5 or Nursery)'],['section','Section (optional)'],['teacher','Class teacher',names]],o=>q(db.from('classes').insert({session:ses,name:o.name.trim(),section:(o.section||'').trim(),teacher_id:tid(o.teacher)}))))} ${btn('Copy classes from '+prev,async()=>{const old=await classList(prev);if(!old.length)return alert('No classes in '+prev);await q(db.from('classes').upsert(old.map(c=>({session:ses,name:c.name,section:c.section})),{onConflict:'session,name,section',ignoreDuplicates:true}));go(tab)})}</p>`:'')+
- table(['Class','Section','Class teacher','Students',''],l.map(c=>[esc(c.name),esc(c.section),esc(c.teacher||'Not assigned'),count(c),admin?btn('Assign teacher',()=>form('Class teacher for '+lab(c),[['teacher','Teacher',names]],o=>q(db.from('classes').update({teacher_id:tid(o.teacher)}).eq('id',c.id))))+' '+btn('Delete',async()=>{if(count(c))return alert('Move its students to another class first.');await drop('classes',c.id)}):'']));
+ table(['Class','Section','Class teacher','Students',''],l.map(c=>[esc(c.name),esc(c.section),esc(c.teacher||'Not assigned'),count(c),admin?btn('Edit',()=>form('Edit class',[['name','Class name','text',c.name],['section','Section','text',c.section]],o=>q(db.rpc('rename_class',{cid:c.id,n:o.name.trim(),s:(o.section||'').trim()}))))+' '+btn('Assign teacher',()=>form('Class teacher for '+lab(c),[['teacher','Teacher',names]],o=>q(db.from('classes').update({teacher_id:tid(o.teacher)}).eq('id',c.id))))+' '+btn('Delete',async()=>{if(count(c))return alert('Move its students to another class first.');await drop('classes',c.id)}):'']));
 }
 let onlyDue=false;
 const money=n=>'₹'+Number(n).toLocaleString('en-IN');
@@ -327,13 +348,13 @@ let prompted;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompted=e;$('#inst').hidden=false});
 $('#inst').onclick=async()=>{$('#inst').hidden=true;prompted.prompt()};
 addEventListener('appinstalled',()=>$('#inst').hidden=true);
-function showReceipt(e,p){show(`<h2>${esc(S.school)}</h2><p>${esc(S.address)} ${esc(S.phone)}</p><h3>Fee receipt no. ${p.id}</h3>${table(['Detail',''],[['Date',p.day],['Student',esc(e.students.name)],['Father',esc(e.students.father)],['Class / session',esc(lab(e))+' / '+ses],['Paid',' ₹'+p.amount+' ('+esc(p.mode)+')'+(p.utr?' UTR '+esc(p.utr):'')],['Towards',esc(p.note)],['Balance due','₹'+p.balance]],false)}<p>Signature: ______________</p>${btn('Print receipt',()=>print())}`);}
+function showReceipt(e,p){show(`<h2>${esc(S.school)}</h2><p>${esc(S.address)} ${esc(S.phone)}</p><h3>Fee receipt no. ${p.id}</h3>${table(['Detail',''],[['Date',p.day],['Student',esc(e.students.name)],['Father',esc(e.students.father)],['Class / session',esc(lab(e))+' / '+ses],['Paid',' ₹'+p.amount+' ('+esc(p.mode)+')'+(p.utr?' UTR '+esc(p.utr):'')],['Towards',esc(p.note)],['Received by',esc(p.received_by)],['Paid by',esc(p.payer)],['Balance due','₹'+p.balance]],false)}<p>Signature: ______________</p>${btn('Print receipt',()=>print())}`);}
 let tFrom=today().slice(0,8)+'01', tTo=today(), tMode='All payments', tBin=false;
 async function binPay(id,date){if(!confirm(date?'Move this payment to the recycle bin?':'Restore this payment?'))return;await q(db.from('payments').update({deleted_on:date}).eq('id',id));dlg.close();go(tab)}
 async function transactions(){
  const list=await all(()=>{let x=db.from('payments').select('*,students(name,father,mobile)').gte('day',tFrom).lte('day',tTo);x=tBin?x.not('deleted_on','is',null):x.is('deleted_on',null);if(tMode!=='All payments')x=x.eq('mode',tMode);return x.order('id',{ascending:false})});
  main.innerHTML=`<p>From <input type="date" id="f1" value="${tFrom}"> to <input type="date" id="f2" value="${tTo}"> <select id="fm">${['All payments','Cash','UPI','Bank'].map(m=>`<option ${m===tMode?'selected':''}>${m}</option>`).join('')}</select> ${btn(tBin?'Show active':'🗑 Recycle bin',()=>{tBin=!tBin;go(tab)})}</p><div class="stats"><div>${tBin?'Cancelled':'Total received'}<b>${money(list.reduce((n,p)=>n+Number(p.amount),0))}</b></div><div>Transactions<b>${list.length}</b></div></div>`+
- table(['Txn ID','Student','Amount','Method','Details','By','When',''],list.map(p=>['TXN'+String(p.id).padStart(6,'0'),esc(p.students.name),money(p.amount),esc(p.mode),esc([p.utr,p.note].filter(Boolean).join(' · ')),esc((p.collected_by||'').split('@')[0]),p.created_at?new Date(p.created_at).toLocaleString('en-IN'):p.day,btn('Receipt',()=>showReceipt({students:p.students,class:''},p))+(can('admin')?' '+btn(tBin?'Restore':'Cancel',()=>binPay(p.id,tBin?null:today())):'')]));
+ table(['Txn ID','Student','Amount','Method','Details','By','When',''],list.map(p=>['TXN'+String(p.id).padStart(6,'0'),esc(p.students.name),money(p.amount),esc(p.mode),esc([p.utr,p.account,p.payer&&'from '+p.payer,p.note].filter(Boolean).join(' · ')),esc(p.received_by||(p.collected_by||'').split('@')[0]),p.created_at?new Date(p.created_at).toLocaleString('en-IN'):p.day,btn('Receipt',()=>showReceipt({students:p.students,class:''},p))+(can('admin')?' '+btn(tBin?'Restore':'Cancel',()=>binPay(p.id,tBin?null:today())):'')]));
  $('#f1').onchange=e=>{tFrom=e.target.value||tFrom;go(tab)};$('#f2').onchange=e=>{tTo=e.target.value||tTo;go(tab)};$('#fm').onchange=e=>{tMode=e.target.value;go(tab)};
 }
 async function boot(){const{data}=await db.from('settings').select().maybeSingle();if(data)S=data;$('h1').textContent=document.title=S.school}
